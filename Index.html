@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sir Gregg's Father's Day Quest</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --parchment: #f2e8d0;
+    --parchment-dark: #e0ceaa;
+    --ink: #1e1408;
+    --gold: #c9922a;
+    --gold-light: #f0c060;
+    --crimson: #8b1a1a;
+    --stone: #5a5248;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background-color: #1a1208;
+    background-image: radial-gradient(ellipse at 20% 20%, #2d1f0a 0%, transparent 60%),
+                      radial-gradient(ellipse at 80% 80%, #0d1a0d 0%, transparent 60%);
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Crimson Text', Georgia, serif;
+    padding: 20px;
+  }
+  .tome {
+    background: var(--parchment);
+    max-width: 700px; width: 100%; border-radius: 4px;
+    box-shadow: 0 0 0 3px #8b6914, 0 0 0 6px #5a3e0a,
+                0 0 40px rgba(201,146,42,0.3), inset 0 0 60px rgba(180,140,60,0.15);
+    position: relative; overflow: hidden;
+  }
+  .tome::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 18px;
+    background: linear-gradient(to right, #5a3e0a, #8b6914, #c9922a, #8b6914);
+    box-shadow: inset -3px 0 6px rgba(0,0,0,0.4); z-index: 10;
+  }
+  .tome-inner { padding: 40px 45px 45px 55px; }
+  .title-section { text-align: center; margin-bottom: 28px; }
+  .crown-divider { font-size: 28px; color: var(--gold); line-height: 1; text-shadow: 0 0 10px rgba(201,146,42,0.5); }
+  .game-title {
+    font-family: 'Cinzel', serif; font-size: clamp(20px, 5vw, 34px); font-weight: 900;
+    color: var(--crimson); text-shadow: 2px 2px 0 #5a1010; line-height: 1.2; margin: 8px 0;
+  }
+  .game-subtitle {
+    font-family: 'Cinzel', serif; font-size: clamp(10px, 2.5vw, 13px);
+    color: var(--stone); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 4px;
+  }
+  .ornament { color: var(--gold); font-size: 20px; display: block; margin: 6px 0; }
+  .restart-top {
+    margin-top: 8px; background: transparent; border: 1px solid var(--stone);
+    color: var(--stone); font-family: 'Cinzel', serif; font-size: 11px;
+    letter-spacing: 2px; padding: 5px 14px; border-radius: 3px;
+    cursor: pointer; text-transform: uppercase; transition: all 0.2s;
+  }
+  .restart-top:hover { border-color: var(--crimson); color: var(--crimson); }
+
+  /* PROGRESS */
+  .progress-track { display: flex; gap: 5px; margin-bottom: 20px; align-items: center; }
+  .progress-gem {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--parchment-dark); border: 1px solid var(--stone); transition: all 0.3s;
+  }
+  .progress-gem.filled { background: var(--gold); border-color: var(--gold-light); box-shadow: 0 0 6px rgba(201,146,42,0.6); }
+
+  /* SCENES */
+  .scene { display: none; animation: fadeIn 0.5s ease; }
+  .scene.active { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+  .scene-label {
+    font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 3px;
+    text-transform: uppercase; color: var(--stone); margin-bottom: 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .scene-label::after { content: ''; flex: 1; height: 1px; background: linear-gradient(to right, var(--parchment-dark), transparent); }
+
+  .scene-image {
+    width: 100%; height: 140px; border-radius: 3px; border: 2px solid var(--parchment-dark);
+    margin-bottom: 18px; display: flex; align-items: center; justify-content: center;
+    font-size: 62px; overflow: hidden;
+  }
+  .bg-castle   { background: linear-gradient(160deg, #1a2a3a, #2d3a2d); }
+  .bg-forest   { background: linear-gradient(160deg, #1a2d1a, #0d1a0d); }
+  .bg-cave     { background: linear-gradient(160deg, #1a1a1a, #2a1a0a); }
+  .bg-tavern   { background: linear-gradient(160deg, #3a2a1a, #2a1a0a); }
+  .bg-stars    { background: linear-gradient(160deg, #0a0a1a, #1a0a2a); }
+  .bg-mountain { background: linear-gradient(160deg, #2a2a3a, #1a0a0a); }
+  .bg-victory  { background: linear-gradient(160deg, #1a1000, #0d0800); }
+  .bg-boss     { background: linear-gradient(160deg, #1a0010, #2a0a1a); }
+
+  .scene-text { font-size: clamp(15px, 2.4vw, 17px); line-height: 1.8; color: var(--ink); margin-bottom: 22px; }
+  .hl { color: var(--crimson); font-style: italic; font-weight: 600; }
+  .powerup {
+    display: block; margin: 12px 0; padding: 10px 16px;
+    background: rgba(201,146,42,0.12); border-left: 3px solid var(--gold);
+    font-style: italic; color: var(--stone); font-size: 0.93em; border-radius: 0 3px 3px 0;
+  }
+
+  /* BUTTONS */
+  .choices { display: flex; flex-direction: column; gap: 10px; }
+  .choice-btn {
+    background: linear-gradient(135deg, #3d2a0d, #5a3e1a, #3d2a0d);
+    color: var(--gold-light); border: 1px solid var(--gold); border-radius: 3px;
+    padding: 13px 20px; font-family: 'Crimson Text', serif;
+    font-size: clamp(14px, 2.2vw, 17px); cursor: pointer; text-align: left;
+    transition: all 0.2s; line-height: 1.4; width: 100%;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+  .choice-btn:hover { background: linear-gradient(135deg, #5a3e1a, #7a5520, #5a3e1a); transform: translateY(-1px); color: #fff8e0; }
+  .choice-btn .arr { color: var(--gold); margin-right: 10px; }
+
+  /* ENDINGS */
+  .ending-badge { text-align: center; margin-bottom: 16px; font-family: 'Cinzel', serif; font-size: 13px; letter-spacing: 2px; }
+  .ending-badge.legendary { color: #a855f7; }
+  .restart-btn {
+    display: block; width: 100%; margin-top: 20px; background: transparent;
+    border: 2px solid var(--crimson); color: var(--crimson);
+    font-family: 'Cinzel', serif; font-size: 14px; letter-spacing: 2px;
+    padding: 12px; cursor: pointer; border-radius: 3px; text-transform: uppercase; transition: all 0.2s;
+  }
+  .restart-btn:hover { background: var(--crimson); color: var(--parchment); }
+
+  /* BOSS / SOOTHE BATTLE */
+  .boss-arena { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 4px 0; }
+
+  .health-row { width: 100%; display: flex; flex-direction: column; gap: 5px; }
+  .health-label {
+    font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 2px;
+    color: var(--stone); display: flex; justify-content: space-between;
+  }
+  .health-bar-bg { width: 100%; height: 22px; background: #2a1a0a; border: 2px solid var(--gold); border-radius: 3px; overflow: hidden; }
+  #boss-health-bar { height: 100%; width: 100%; background: linear-gradient(90deg, #8b1a1a, #cc2222); transition: width 0.2s ease; }
+
+  .boss-wrap {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 8px;
+    width: 100%; height: 180px;
+    background: linear-gradient(160deg, #1a0010, #2a0a2a);
+    border: 2px solid var(--parchment-dark); border-radius: 3px; overflow: hidden;
+    cursor: pointer; user-select: none;
+    padding: 10px;
+  }
+  #boss-emoji {
+    font-size: 72px; display: inline-block; position: relative; z-index: 2;
+    filter: drop-shadow(0 0 14px rgba(180,0,100,0.5));
+    pointer-events: none; flex-shrink: 0;
+  }
+  #soothe-inline {
+    font-family: 'Crimson Text', serif; font-size: 13px; font-style: italic;
+    color: #ffb3d9; text-align: center; z-index: 2; pointer-events: none;
+    min-height: 36px; line-height: 1.5; padding: 0 8px;
+    opacity: 0; transition: opacity 0.4s ease;
+  }
+  #soothe-inline.visible { opacity: 1; }
+  .boss-wrap.shake { animation: bossShake 0.18s ease; }
+  @keyframes bossShake {
+    0%   { transform: translateX(0); }
+    25%  { transform: translateX(-7px) rotate(-3deg); }
+    50%  { transform: translateX(7px) rotate(3deg); }
+    75%  { transform: translateX(-3px); }
+    100% { transform: translateX(0); }
+  }
+  .hit-particle {
+    position: absolute; font-size: 12px; pointer-events: none; font-weight: bold;
+    animation: floatUp 2.2s ease forwards; z-index: 10; white-space: nowrap;
+    color: var(--gold-light); text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+  }
+  @keyframes floatUp { 0% { opacity:1; transform:translateX(-50%) translateY(0); } 70% { opacity:1; } 100% { opacity:0; transform:translateX(-50%) translateY(-55px); } }
+
+  .tap-instruction {
+    font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 2px;
+    color: var(--stone); text-align: center; animation: pulse 1.4s infinite; line-height: 1.7;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+  #tap-count { font-family: 'Cinzel', serif; font-size: 13px; color: var(--gold); letter-spacing: 1px; }
+  #boss-result { display: none; width: 100%; margin-top: 6px; }
+
+  /* SOOTHE ACTIONS */
+  .soothe-actions { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+  .soothe-btn {
+    background: linear-gradient(135deg, #2a0d2a, #3d1a3a, #2a0d2a);
+    color: #ffb3d9; border: 1px solid #8b3a6a; border-radius: 3px;
+    padding: 11px 18px; font-family: 'Crimson Text', serif;
+    font-size: clamp(13px, 2.1vw, 16px); cursor: pointer; text-align: left;
+    transition: all 0.2s; line-height: 1.4; width: 100%;
+  }
+  .soothe-btn:hover { background: linear-gradient(135deg, #3d1a3a, #5a2a50, #3d1a3a); transform: translateY(-1px); }
+  .soothe-btn:disabled { opacity: 0.4; cursor: default; transform: none; }
+  .soothe-btn .arr { color: #ffb3d9; margin-right: 10px; }
+
+  .footer-note {
+    text-align: center; margin-top: 28px; padding-top: 18px;
+    border-top: 1px solid var(--parchment-dark);
+    font-style: italic; color: var(--stone); font-size: 13px; line-height: 1.6;
+  }
+  .heart { color: var(--crimson); }
+
+  @media (max-width: 480px) {
+    .tome-inner { padding: 28px 22px 32px 32px; }
+    .scene-image { height: 110px; font-size: 52px; }
+    #boss-emoji { font-size: 60px; }
+  }
+</style>
+</head>
+<body>
+<div class="tome">
+<div class="tome-inner">
+
+  <div class="title-section">
+    <div class="crown-divider">♛</div>
+    <p class="game-subtitle">A Father's Day Adventure</p>
+    <h1 class="game-title">Sir Gregg &amp; the Quest<br>to Save the Queen</h1>
+    <span class="ornament">⚔ ✦ ⚔</span>
+    <button class="restart-top" onclick="restart()">⟳ Restart</button>
+  </div>
+
+  <div class="progress-track">
+    <span style="font-family:'Cinzel',serif;font-size:10px;letter-spacing:2px;color:var(--stone);margin-right:4px;">QUEST</span>
+    <div class="progress-gem" id="g0"></div>
+    <div class="progress-gem" id="g1"></div>
+    <div class="progress-gem" id="g2"></div>
+    <div class="progress-gem" id="g3"></div>
+    <div class="progress-gem" id="g4"></div>
+    <div class="progress-gem" id="g5"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCENE 0 — PROLOGUE
+  ══════════════════════════════════════ -->
+  <div class="scene active" id="s0">
+    <div class="scene-label">Prologue</div>
+    <div class="scene-image bg-castle">🛡️⚔️</div>
+    <div class="scene-text">
+      A messenger dove crashes through the workshop window, scattering sawdust everywhere.<br><br>
+      The scroll reads: <em>"The Queen has been overtaken. She is trapped in the Fortress and needs you. Come at once."</em><br><br>
+      You set down your chisel. You roll up your sleeves. You know what must be done.<br><br>
+      From the doorway appears <span class="hl">Sir Elliott the Tiny</span> — age 2, blonde hair going in every direction, clutching a yogurt pouch in one hand and a toy hammer in the other. He toddles over and solemnly places the red toy hammer in your hand.<br><br>
+      <em>"Dada,"</em> he says.<br><br>
+      A battle cry for the ages.
+    </div>
+    <div class="choices">
+      <button class="choice-btn" onclick="go('s1a')"><span class="arr">▶</span> Fuel up first — a knight rides on a full stomach</button>
+      <button class="choice-btn" onclick="go('s1b')"><span class="arr">▶</span> Ride immediately — the Queen cannot wait</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       PATH A — SCENE 1
+  ══════════════════════════════════════ -->
+  <div class="scene" id="s1a">
+    <div class="scene-label">The Sacred Ritual</div>
+    <div class="scene-image bg-tavern">🍞</div>
+    <div class="scene-text">
+      You prepare the sacred pre-quest meal: peanut butter toast, thick cut, dipped in chocolate milk. A tradition as old as the kingdom itself.<br><br>
+      A small drool-covered hand appears on the counter.<br><br>
+      Elliott. He always knows. The boy has a sixth sense for peanut butter that borders on supernatural — you could open a jar in a different zip code and he'd appear. You share without hesitation. He eats his half in approximately four seconds and immediately signs <em>more</em>.<br><br>
+      <span class="powerup">🍞✨ POWER-UP UNLOCKED: Peanut Butter Toast &amp; Chocolate Milk — <strong>+50 HP, +40 Strength.</strong> Shared with Elliott (+100 Dad Points).</span>
+      You strap on your enchanted tool belt and ride for the Fortress, heart full and belly fuller.
+    </div>
+    <div class="choices">
+      <button class="choice-btn" onclick="go('s2a')"><span class="arr">▶</span> Take the forest path — faster, but overgrown</button>
+      <button class="choice-btn" onclick="go('s2b')"><span class="arr">▶</span> Take the mountain road — you'll think more clearly with fresh air</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       PATH B — SCENE 1
+  ══════════════════════════════════════ -->
+  <div class="scene" id="s1b">
+    <div class="scene-label">The Ride Out</div>
+    <div class="scene-image bg-forest">🌄</div>
+    <div class="scene-text">
+      You ride hard, tool belt gleaming, Elliott strapped in beside you — blonde hair whipping in the breeze, firetruck in his lap, drool on his chin, absolutely thrilled about all of it.<br><br>
+      Somewhere on the road, he conks out. Arms limp. Head to the side. Out cold, the way only toddlers can fall asleep — instant, total, catastrophic.<br><br>
+      <span class="powerup">🎮✨ POWER-UP UNLOCKED: Sir Elliott the Tiny naps the whole ride. You Short Rest and get to play a whole level of your video game at a rest stop, uninterrupted, in complete silence. <strong>+60 Focus, +35 Morale.</strong> You feel like a new man.</span>
+      Restored. Ready. You press on toward the Fortress.
+    </div>
+    <div class="choices">
+      <button class="choice-btn" onclick="go('s2a')"><span class="arr">▶</span> Take the forest path — gut says go left</button>
+      <button class="choice-btn" onclick="go('s2b')"><span class="arr">▶</span> Take the mountain road — higher ground, better view</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCENE 2A — FOREST PATH
+  ══════════════════════════════════════ -->
+  <div class="scene" id="s2a">
+    <div class="scene-label">The Whispering Forest</div>
+    <div class="scene-image bg-forest">🌲</div>
+    <div class="scene-text">
+      The forest path is fast but littered with obstacles. A rickety bridge blocks the way — and the joinery is genuinely offensive. Wrong grain direction. No glue. Gaps you could lose a finger in.<br><br>
+      A woodland fairy appears. <em>"Only a master craftsman may cross."</em><br><br>
+      You fix the bridge in eight minutes. The fairy watches in silence.<br><br>
+      <em>"You may pass,"</em> she says finally. <em>"Also — are you available to look at my deck?"</em><br><br>
+      <em>"I must first save the Queen,"</em> you say.<br><br>
+      She hands you something as you cross: a vial of <span class="hl">Enchanted Dark Chocolate</span>, harvested from the Forest of Good Intentions. <em>"For the Queen,"</em> she says. <em>"Trust me."</em>
+      <span class="powerup">🍫✨ ITEM ACQUIRED: Enchanted Dark Chocolate — <em>"She'll know what it means."</em> Stored safely in your tool belt.</span>
+    </div>
+    <div class="choices">
+      <button class="choice-btn" onclick="go('s-fortress')"><span class="arr">▶</span> Press on toward the Fortress gates</button>
+      <button class="choice-btn" onclick="go('s3b')"><span class="arr">▶</span> Ask the fairy what you're truly walking into</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCENE 2B — MOUNTAIN ROAD
+  ══════════════════════════════════════ -->
+  <div class="scene" id="s2b">
+    <div class="scene-label">The Observatory</div>
+    <div class="scene-image bg-stars">🔭</div>
+    <div class="scene-text">
+      The mountain road passes a crumbling tower — the <span class="hl">Observatory of the Ancients</span>. Inside, a half-mad astronomer has star charts covering every surface, three conspiracy boards, and a very bad telescope mount.<br><br>
+      You fix the mount before he even asks. He stares.<br><br>
+      <em>"The aliens taught me how to build that,"</em> he says defensively.<br><br>
+      <em>"The aliens,"</em> you say, <em>"should have used a proper mortise joint."</em><br><br>
+      He concedes this. Then lowers his voice: <em>"The Beast you seek is not what it appears. Whatever you do — do not fight it. The hammer will be useless. You must find another way."</em><br><br>
+      He slides you a star chart. On the back, in small handwriting: <em>chocolate fixes everything.</em>
+      <span class="powerup">📜✨ WISDOM ACQUIRED: The Beast's True Nature Revealed. <strong>+70 Insight.</strong> You know exactly what to do.</span>
+    </div>
+    <div class="choices">
+      <button class="choice-btn" onclick="go('s3-astro')"><span class="arr">▶</span> Descend toward the Fortress — you're ready</button>
+      <button class="choice-btn" onclick="go('s3-choc')"><span class="arr">▶</span> Ask if he has any chocolate on him</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCENE 3 — ASTRONOMER: PRESS ON
+  ══════════════════════════════════════ -->
+  <div class="scene" id="s3-astro">
+    <div class="scene-label">The Road to the Fortress</div>
+    <div class="scene-image bg-forest">🌄</div>
+    <div class="scene-text">
+      You thank the astronomer and descend the mountain, star chart tucked safely in your tool belt. The Fortress is visible in the valley below — you don't know exactly what awaits. But you are ready to rescue your Queen.<br><br>
+      Elliott stirs in the seat beside you, blinks his bright blue eyes, and attempts to give you a thumbs up as if to say: <em>Let's go, Dad.</em>
+    </div>
+    <div class="choices">
+      <button class="choice-btn" onclick="go('s-fortress')"><span class="arr">▶</span> March to the Fortress gates</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCENE 3 — ASTRONOMER: GET CHOCOLATE
+  ══════════════════════════════════════ -->
+  <div class="scene" id="s3-choc">
+    <div class="scene-label">The Chocolate Acquisition</div>
+    <div class="scene-image bg-cave">🍫</div>
+    <div class="scene-text">
+      The astronomer pauses. Looks left. Looks right. Reaches behind a star chart and produces a small, slightly battered bar of <span class="hl">Enchanted Dark Chocolate</span>.<br><br>
+      <em>"I was saving this,"</em> he says mournfully, <em>"for a special occasion."</em><br><br>
+      <em>"This is one,"</em> you say.<br><br>
+      He hands it over. You tuck it into your tool belt next to your hammer. It feels like the right place for it.<br><br>
+      <span class="powerup">🍫✨ ITEM ACQUIRED: Enchanted Dark Chocolate — <em>"She'll know what it means."</em> +50 Queen Approval (projected).</span>
+      You head for the Fortress, fully equipped.
+    </div>
+    <div class="choices">
+      <button class="choice-btn" onclick="go('s-fortress')"><span class="arr">▶</span> March to the Fortress gates</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCENE 3 — FAIRY: ASK FOR MORE INFO
+  ══════════════════════════════════════ -->
+  <div class="scene" id="s3b">
+    <div class="scene-label">The Fairy's Counsel</div>
+    <div class="scene-image bg-forest">🧚</div>
+    <div class="scene-text">
+      The fairy settles on a mossy branch and laces her fingers together.<br><br>
+      <em>"The Beast you seek is not what it appears,"</em> she says quietly. <em>"Your hammer will do nothing. Trust me on that."</em><br><br>
+      She pauses, choosing her words carefully. <em>"It must be soothed, not fought. That is all I can tell you."</em><br><br>
+      She gives you a look that says the rest is up to you.
+      <span class="powerup">🧚✨ FAIRY WISDOM UNLOCKED: Soothing Sequence Revealed. <strong>+65 Insight, +40 Patience.</strong> The fairy nods with approval.</span>
+    </div>
+    <div class="choices">
+      <button class="choice-btn" onclick="go('s-fortress')"><span class="arr">▶</span> Thank the fairy and ride for the Fortress</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCENE — THE FORTRESS (shared endpoint)
+  ══════════════════════════════════════ -->
+  <div class="scene" id="s-fortress">
+    <div class="scene-label">The Fortress of Infinite To-Do Lists</div>
+    <div class="scene-image bg-mountain">🏰</div>
+    <div class="scene-text">
+      Before you stands the <span class="hl">Fortress of Infinite To-Do Lists</span>. Walls papered in sticky notes. A sign on the door reads: <em>"Please hold — your message is important to us."</em> Another: <em>"HAS ANYONE STARTED DINNER???"</em><br><br>
+      You shoulder the door open. Inside: three loads of laundry piled in every direction. Toys covering every inch of floor. A laptop pinging every thirty seconds with Slack notifications. Dinner not started. The living room — a disaster. And somewhere at the center of it all —<br><br>
+      <span class="hl">The Beast of Overstimulation.</span><br><br>
+      It spins around. Wild eyes, unbrushed hair, holding a spatula in one hand and replying to a work email with the other. Grumbling about a boss who doesn't know boundaries. It looks like it hasn't sat down since Tuesday.<br><br>
+      You recognize those eyes immediately.<br><br>
+      <em>That's not a beast. That's your overstimulated Queen.</em>
+    </div>
+    <div class="choices">
+      <button class="choice-btn" onclick="go('s-boss')"><span class="arr">💝</span> Approach the Beast</button>
+      <button class="choice-btn" onclick="go('s-runaway')"><span class="arr">🏃</span> Run away</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCENE — RUN AWAY
+  ══════════════════════════════════════ -->
+  <div class="scene" id="s-runaway">
+    <div class="scene-label">A Strategic Retreat</div>
+    <div class="scene-image bg-forest">🏃</div>
+    <div class="scene-text">
+      You run.<br><br>
+      You just… run. Back through the door. Past the sticky notes. Over the laundry. You are a knight with a hammer and a tool belt and you are absolutely sprinting away from your overstimulated Queen.<br><br>
+      You make it approximately twelve feet before you hear it.<br><br>
+      <em>"Dada."</em><br><br>
+      You stop. You turn around. Sir Elliott the Tiny is standing in the doorway of the Fortress. He throws himself to the ground with a tantrum so loud it could be heard in all the land.<br><br>
+      Moments pass.<br><br>
+      He picks himself up and quietly whines <em>"pleaseee"</em> with tears in his eyes.<br><br>
+      Frightened — you decide the beast must be faced.
+    </div>
+    <div class="choices">
+      <button class="choice-btn" onclick="go('s-boss')"><span class="arr">💝</span> Approach the Beast (for real this time)</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       BOSS / SOOTHE SCENE
+  ══════════════════════════════════════ -->
+  <div class="scene" id="s-boss">
+    <div class="boss-arena">
+      <div class="scene-label">The Soothing of the Beast</div>
+
+      <div class="scene-text" style="margin-bottom:8px;">
+        The Beast stands before you — overwhelmed, overstimulated, and running on only diet Dr Pepper and chips.<br><br>
+        <em>You know what to do.</em>
+      </div>
+
+      <div class="health-row">
+        <div class="health-label">
+          <span>😤 OVERSTIMULATION LEVEL</span>
+          <span id="hp-display">100%</span>
+        </div>
+        <div class="health-bar-bg"><div id="boss-health-bar"></div></div>
+      </div>
+
+      <div class="boss-wrap" id="boss-wrap">
+        <div id="boss-emoji">😤</div>
+        <div id="soothe-inline"></div>
+      </div>
+
+      <div class="tap-instruction" id="tap-instr">Use the actions below to soothe the Queen.</div>
+
+      <div class="soothe-actions" id="soothe-actions">
+        <button class="soothe-btn" id="btn-choc" onclick="soothe('choc', 28, this)">
+          <span class="arr">🍫</span> Hand her the chocolate — no words, just chocolate
+        </button>
+        <button class="soothe-btn" id="btn-back" onclick="soothe('back', 32, this)">
+          <span class="arr">🤲</span> Give her a back rub — just start, don't ask
+        </button>
+        <button class="soothe-btn" id="btn-tell" onclick="soothe('tell', 25, this)">
+          <span class="arr">🗣️</span> Say "Let's just pick up dinner, I've got Elliott — you sit down"
+        </button>
+        <button class="soothe-btn" id="btn-slack" onclick="soothe('slack', 15, this)">
+          <span class="arr">📵</span> Quietly close her laptop mid-Slack-notification
+        </button>
+        <button class="soothe-btn" id="btn-hammer" onclick="hammerAction(this)">
+          <span class="arr">🔨</span> Hit the Beast with Elliott's red toy hammer
+        </button>
+      </div>
+
+
+      <div id="boss-result" style="display:none; width:100%; margin-top:10px;">
+        <div class="scene-text" id="boss-result-text"></div>
+        <div class="choices" style="margin-top:12px;">
+          <button class="choice-btn" onclick="go('s-end-win')"><span class="arr">💝</span> See what happens next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       ENDING — LEGENDARY
+  ══════════════════════════════════════ -->
+  <div class="scene" id="s-end-win">
+    <div class="scene-label">The Finale</div>
+    <div class="ending-badge legendary">✦ LEGENDARY ENDING ✦</div>
+    <div class="scene-image bg-victory">👑</div>
+    <div class="scene-text">
+      The overstimulation lifts like a fog.<br><br>
+      One moment: beast. Next moment: your Queen — actually breathing, shoulders down, sitting on the couch like a normal human being for the first time all week.<br><br>
+      <em>"Hi,"</em> she says.<br><br>
+      <em>"Hi,"</em> you say.<br><br>
+      From the other room, you can hear Sir Elliott the Tiny — blonde hair, trail of drool — happily crashing toy firetrucks together, unbothered and magnificent.<br><br>
+      She eats the rest of the chocolate. She doesn't share it. This is correct and fair.<br><br>
+      <em>"How are you so calm?"</em> she asks.<br><br>
+      You shrug. <em>"I'm a knight,"</em> you say. <em>"Also, Elliott napped."</em><br><br>
+      She laughs. Really laughs. The kingdom is restored.<br><br>
+      <em>Happy Father's Day, Sir Gregg. You earned it.</em> <span class="heart">♥</span>
+    </div>
+    <button class="restart-btn" onclick="restart()">⟳ Play Again</button>
+  </div>
+
+  <div class="footer-note">
+    Made with love — for Sir Gregg on Father's Day 🏰 <span class="heart">♥</span> From your Queen &amp; Sir Elliott the Tiny.
+  </div>
+
+</div>
+</div>
+
+<script>
+  let depth = 0;
+  let bossHP = 100;
+  const bossMax = 100;
+  let actionsUsed = 0;
+  const totalActions = 4;
+
+  const sootheResponses = {
+    choc:  "She closes her eyes. She says nothing. This is the loudest thank-you you've ever received. 🍫",
+    back:  "Her shoulders drop two inches immediately. The Slack notification goes unanswered. Progress. 🤲",
+    tell:  "She stares at you. 'All of it?' — 'All of it.' — She sits down. The Beast flickers. 🗣️",
+    slack: "The laptop closes. The pinging stops. A single tear of relief. 📵"
+  };
+
+  const quips = [
+    "Stress level dropping!", "A Slack notification goes unanswered!",
+    "The laundry anxiety fades!", "The 4pm meeting becomes a distant memory!",
+    "💝 That's working!", "The overstimulation retreats!", "She can breathe!",
+    "Boss email? Ignored. ✨", "Dinner is handled!", "💆 She's coming back!",
+    "The to-do list grows smaller!"
+  ];
+
+  let quipIndex = 0;
+
+  function go(id) {
+    document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+    const target = document.getElementById(id);
+    if (!target) return;
+    target.classList.add('active');
+    depth++;
+    for (let i = 0; i < 6; i++) {
+      const g = document.getElementById('g' + i);
+      if (g) g.classList.toggle('filled', i < depth);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.querySelector('.tome').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (id === 's-boss') resetBoss();
+  }
+
+  function resetBoss() {
+    bossHP = bossMax;
+    actionsUsed = 0;
+    quipIndex = 0;
+    document.getElementById('boss-health-bar').style.width = '100%';
+    document.getElementById('boss-health-bar').style.background = 'linear-gradient(90deg, #8b1a1a, #cc2222)';
+    document.getElementById('hp-display').textContent = '100%';
+    document.getElementById('boss-emoji').textContent = '😤';
+    document.getElementById('boss-emoji').style.filter = '';
+    document.getElementById('boss-result').style.display = 'none';
+    document.getElementById('soothe-inline').textContent = '';
+    document.getElementById('soothe-inline').classList.remove('visible');
+    document.getElementById('tap-instr').style.display = 'block';
+    document.getElementById('soothe-actions').style.display = 'flex';
+    ['btn-choc','btn-back','btn-tell','btn-slack','btn-hammer'].forEach(id => {
+      const b = document.getElementById(id);
+      if (b) { b.disabled = false; b.style.textDecoration = ''; }
+    });
+  }
+
+  function hammerAction(btn) {
+    if (bossHP <= 0) return;
+    btn.disabled = true;
+    btn.style.textDecoration = 'line-through';
+
+    const inline = document.getElementById('soothe-inline');
+    inline.textContent = "She catches the hammer mid-swing, snaps it in half with her teeth, and rolls her eyes so hard it's audible. 🔨😒";
+    inline.classList.add('visible');
+
+    const wrap = document.getElementById('boss-wrap');
+    wrap.classList.remove('shake');
+    void wrap.offsetWidth;
+    wrap.classList.add('shake');
+  }
+
+  function soothe(action, dmg, btn) {
+    if (bossHP <= 0) return;
+
+    btn.disabled = true;
+    btn.style.textDecoration = 'line-through';
+    actionsUsed++;
+
+    bossHP = Math.max(0, bossHP - dmg);
+    const pct = (bossHP / bossMax) * 100;
+
+    document.getElementById('boss-health-bar').style.width = pct + '%';
+    document.getElementById('hp-display').textContent = Math.round(pct) + '%';
+
+    if (pct < 30) document.getElementById('boss-health-bar').style.background = 'linear-gradient(90deg, #2a6a2a, #44aa44)';
+    else if (pct < 60) document.getElementById('boss-health-bar').style.background = 'linear-gradient(90deg, #7a5a00, #c09000)';
+
+    const emoji = document.getElementById('boss-emoji');
+    if (pct <= 0)       emoji.textContent = '😌';
+    else if (pct < 25)  emoji.textContent = '🥹';
+    else if (pct < 50)  emoji.textContent = '😮‍💨';
+    else if (pct < 75)  emoji.textContent = '😔';
+
+    const wrap = document.getElementById('boss-wrap');
+    wrap.classList.remove('shake');
+    void wrap.offsetWidth;
+    wrap.classList.add('shake');
+
+    // floating quip — centered, stays long enough to read
+    const p = document.createElement('div');
+    p.className = 'hit-particle';
+    p.textContent = quips[quipIndex % quips.length];
+    quipIndex++;
+    p.style.left = '50%';
+    p.style.transform = 'translateX(-50%)';
+    p.style.top = '10%';
+    wrap.appendChild(p);
+    setTimeout(() => p.remove(), 2800);
+
+    const inline = document.getElementById('soothe-inline');
+    inline.textContent = sootheResponses[action];
+    inline.classList.add('visible');
+
+    if (bossHP <= 0 || actionsUsed >= totalActions) {
+      setTimeout(() => bossWin(), 600);
+    }
+  }
+
+  function bossWin() {
+    document.getElementById('tap-instr').style.display = 'none';
+    document.getElementById('soothe-actions').style.display = 'none';
+    document.getElementById('soothe-inline').classList.remove('visible');
+    document.getElementById('soothe-inline').textContent = '';
+
+    const emoji = document.getElementById('boss-emoji');
+    emoji.textContent = '😌';
+    emoji.style.filter = 'drop-shadow(0 0 14px rgba(255,180,220,0.7))';
+
+    document.getElementById('boss-result-text').innerHTML =
+      '<strong>💝 THE BEAST IS SOOTHED.</strong><br><br>' +
+      'The overstimulation lifts. The Slack notifications feel distant. Somehow, impossibly, everything is going to be okay.<br><br>' +
+      '<em>The Queen is back.</em> 👑';
+    document.getElementById('boss-result').style.display = 'block';
+    document.getElementById('g4').classList.add('filled');
+  }
+
+  function restart() {
+    depth = 0;
+    document.querySelectorAll('.progress-gem').forEach(g => g.classList.remove('filled'));
+    document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+    document.getElementById('s0').classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>
